@@ -1,0 +1,49 @@
+.xdl-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.xdl-btn {
+  cursor: pointer;
+}
+
+.xdl-btn:hover svg {
+  color: rgb(29, 155, 240);
+}
+
+.xdl-btn.xdl-loading svg {
+  color: rgb(29, 155, 240);
+  animation: xdl-pulse 0.9s ease-in-out infinite;
+}
+
+.xdl-btn.xdl-done svg {
+  color: rgb(0, 186, 124);
+}
+
+.xdl-btn.xdl-error svg {
+  color: rgb(244, 33, 46);
+}
+
+@keyframes xdl-pulse {
+  0%, 100% { opacity: 1; transform: translateY(0); }
+  50% { opacity: 0.4; transform: translateY(2px); }
+}
+
+/* Usado só se não for possível copiar o estilo do botão "Salvar" */
+.xdl-fallback {
+  background: transparent;
+  border: 0;
+  padding: 8px;
+  border-radius: 9999px;
+  color: rgb(113, 118, 123);
+  display: flex;
+}
+
+.xdl-fallback svg {
+  fill: currentColor;
+}
+
+.xdl-fallback:hover {
+  background: rgba(29, 155, 240, 0.1);
+}

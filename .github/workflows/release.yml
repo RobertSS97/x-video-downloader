@@ -1,0 +1,39 @@
+name: Release
+
+# Ao enviar uma tag como v1.0.0, gera o .zip da extensão e publica uma Release.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir versão do manifest com a tag
+        run: |
+          MANIFEST_VERSION=$(jq -r .version manifest.json)
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$MANIFEST_VERSION" != "$TAG_VERSION" ]; then
+            echo "::error::manifest.json está na versão $MANIFEST_VERSION, mas a tag é $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      - name: Validar scripts
+        run: for f in src/*.js; do node --check "$f"; done
+
+      - name: Empacotar
+        run: |
+          mkdir -p dist
+          zip -r "dist/x-video-downloader-${GITHUB_REF_NAME}.zip" manifest.json src icons LICENSE
+
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true
