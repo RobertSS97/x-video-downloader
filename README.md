@@ -40,25 +40,6 @@ Depois siga os passos 3 a 6 acima selecionando a pasta clonada.
 - `downloads`: salvar os vídeos.
 - `cdn.syndication.twimg.com` / `video.twimg.com`: buscar os dados e os arquivos de vídeo.
 
-## Desenvolvimento
-
-Gerar o pacote `.zip` localmente (Windows/PowerShell):
-```bash
-powershell -ExecutionPolicy Bypass -File scripts/build.ps1
-```
-O arquivo é criado em `dist/`.
-
-### Publicar uma nova versão
-1. Atualize `"version"` em `manifest.json` (ex.: `1.1.0`).
-2. Faça commit e crie a tag correspondente:
-   ```bash
-   git tag v1.1.0
-   ```
-   ```bash
-   git push origin main --tags
-   ```
-3. O GitHub Actions (`.github/workflows/release.yml`) gera o zip e publica a Release automaticamente.
-
 ## Limitações
 - Vídeos de contas protegidas ou com restrição de idade podem não funcionar pelo método alternativo; nesses casos, abra o post (para a página carregar os dados) e tente de novo.
 - O X muda o HTML com frequência; se o botão sumir, os seletores em `src/content.js` podem precisar de ajuste. Abra uma issue!
