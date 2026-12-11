@@ -47,15 +47,37 @@
     return [];
   }
 
+  const STATUS_RE = /^\/([^/]+)\/status\/(\d+)\/?$/;
+
+  function statusFromHref(href) {
+    try {
+      return STATUS_RE.exec(new URL(href, location.origin).pathname);
+    } catch (_) {
+      return null;
+    }
+  }
+
   function tweetInfo(article) {
+    // Layout antigo: o link do horário contém um <time>.
     const timeLink = article.querySelector('a[href*="/status/"] time')?.closest('a');
-    let m = timeLink && /\/([^/]+)\/status\/(\d+)/.exec(timeLink.getAttribute('href'));
+    let m = timeLink && statusFromHref(timeLink.getAttribute('href'));
+    // Layout novo (sem <time>): primeiro link que aponta exatamente para
+    // /usuario/status/id (ignora /photo/1, /video/1, /analytics etc.).
+    if (!m) {
+      for (const a of article.querySelectorAll('a[href*="/status/"]')) {
+        m = statusFromHref(a.getAttribute('href'));
+        if (m) break;
+      }
+    }
     if (!m) m = /\/([^/]+)\/status\/(\d+)/.exec(location.pathname);
     return m ? { user: m[1], id: m[2] } : null;
   }
 
   function hasVideo(article) {
-    return !!article.querySelector('[data-testid="videoPlayer"], [data-testid="videoComponent"], video');
+    return !!article.querySelector(
+      '[data-testid="videoPlayer"], [data-testid="videoComponent"], video, ' +
+        'img[src*="video_thumb"], img[src*="tweet_video"]'
+    );
   }
 
   function setIcon(btn, path) {
@@ -74,9 +96,25 @@
     let wrapper;
     if (template) {
       wrapper = template.cloneNode(true);
-      wrapper.querySelectorAll('[data-testid]').forEach((el) => el.removeAttribute('data-testid'));
+      // Remove atributos que fazem o X (ou o React) tratar o clone como o
+      // botão original.
+      const strip = [
+        'data-testid', 'data-engagement-action', 'id', 'aria-haspopup', 'aria-expanded',
+        'aria-pressed', 'aria-describedby', 'data-slot', 'data-base-ui-tooltip-trigger',
+      ];
+      for (const el of [wrapper, ...wrapper.querySelectorAll('*')]) {
+        for (const a of strip) el.removeAttribute(a);
+      }
+      // Remove contadores (ex.: número de itens salvos), se houver.
+      wrapper.querySelectorAll('.x-animated-count-visual').forEach((el) => {
+        (el.closest('span.inline-flex.overflow-hidden') || el).remove();
+      });
       const svg = wrapper.querySelector('svg');
-      if (svg) svg.innerHTML = `<g><path d="${DOWNLOAD_ICON}"></path></g>`;
+      if (svg) {
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'currentColor');
+        svg.innerHTML = `<g><path d="${DOWNLOAD_ICON}"></path></g>`;
+      }
     } else {
       wrapper = document.createElement('div');
       wrapper.innerHTML =
@@ -125,20 +163,28 @@
   function processArticle(article) {
     if (article.querySelector(`[${BTN_ATTR}]`) || !hasVideo(article)) return;
 
-    // Pega a barra de ações do próprio post (a última, para ignorar quotes).
-    const groups = article.querySelectorAll('[role="group"]');
-    const group = groups[groups.length - 1];
-    if (!group) return;
-
-    const bookmark = group.querySelector('[data-testid="bookmark"], [data-testid="removeBookmark"]');
     let container, template;
-    if (bookmark) {
-      template = bookmark.parentElement; // wrapper do botão "Salvar"
-      container = template.parentElement; // contém "Salvar" e "Compartilhar"
+
+    // Layout novo (2026): botões marcados com data-engagement-action.
+    // Usa o último "Compartilhar" do post (a barra de ações do próprio post).
+    const shares = article.querySelectorAll('[data-engagement-action="share"]');
+    const share = shares[shares.length - 1];
+    if (share) {
+      template = share; // botão "Compartilhar" (sem contador)
+      container = share.parentElement; // contém "Salvar" e "Compartilhar"
     } else {
-      const share = group.lastElementChild;
-      template = share;
-      container = group;
+      // Layout antigo: data-testid="bookmark" dentro de [role="group"].
+      const groups = article.querySelectorAll('[role="group"]');
+      const group = groups[groups.length - 1];
+      if (!group) return;
+      const bookmark = group.querySelector('[data-testid="bookmark"], [data-testid="removeBookmark"]');
+      if (bookmark) {
+        template = bookmark.parentElement; // wrapper do botão "Salvar"
+        container = template.parentElement; // contém "Salvar" e "Compartilhar"
+      } else {
+        template = group.lastElementChild;
+        container = group;
+      }
     }
     if (!container) return;
 
